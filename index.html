@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>單字卡複習｜第 7–11 課</title>
+<style>
+  :root{--bg:#f7f7f5;--card:#fff;--text:#222;--muted:#6b6b6b;--line:#ddd;--accent:#2f5d50;--accent-soft:#e8f0ec;--bad:#b3261e;--bad-soft:#fdecea;--good:#1e7d32;--good-soft:#e8f5e9}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text)}
+  main{max-width:760px;margin:0 auto;padding:24px 16px 48px}
+  h1{font-size:24px;margin:8px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 20px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 16px}
+  button:hover{border-color:#bbb}
+  button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 24px;text-align:center}
+  .pos{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 12px;font-size:14px;font-weight:600}
+  .en{font-size:36px;font-weight:700;margin:18px 0 8px;word-break:break-word}
+  .zh{font-size:24px;margin:18px 0 8px;line-height:1.5}
+  .hint{color:var(--muted);font-size:14px}
+  .progress{color:var(--muted);font-size:14px;margin-bottom:10px;text-align:center}
+  .bar{height:6px;background:#e5e5e0;border-radius:999px;overflow:hidden;margin-bottom:18px}
+  .bar>div{height:100%;background:var(--accent);transition:width .25s}
+  .controls{display:flex;justify-content:center;gap:8px;margin-top:18px;flex-wrap:wrap}
+  input[type=text]{font:inherit;font-size:20px;width:100%;max-width:440px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;text-align:center;outline:none}
+  input[type=text]:focus{border-color:var(--accent)}
+  .feedback{margin-top:16px;font-size:17px;min-height:28px;line-height:1.6}
+  .feedback.good{color:var(--good)} .feedback.bad{color:var(--bad)}
+  .score{font-size:15px;color:var(--muted);margin-bottom:12px;text-align:center}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid #eee;font-size:15px;vertical-align:top}
+  th{background:#fafafa;color:var(--muted);font-weight:600}
+  tr:last-child td{border-bottom:none}
+  .search{width:100%;max-width:none;text-align:left;margin-bottom:14px;font-size:16px}
+  .hidden{display:none}
+  @media(max-width:520px){.en{font-size:29px}.zh{font-size:21px}.panel{padding:22px 16px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>單字卡複習</h1>
+  <p class="sub">第 7–11 課 · 共 <span id="total"></span> 個單字（來源：7-11.docx）</p>
+
+  <div class="row" id="lessons"></div>
+  <div class="row" id="modes">
+    <button data-mode="cards" class="active">單字卡</button>
+    <button data-mode="quiz">單元測驗</button>
+    <button data-mode="list">單字列表</button>
+  </div>
+
+  <!-- 單字卡 -->
+  <section id="view-cards">
+    <div class="progress" id="card-progress"></div>
+    <div class="bar"><div id="card-bar"></div></div>
+    <div class="panel" id="flashcard" title="點一下翻面">
+      <span class="pos" id="card-pos"></span>
+      <div class="en" id="card-en"></div>
+      <div class="zh hidden" id="card-zh"></div>
+      <div class="hint" id="card-hint">點卡片看中文</div>
+    </div>
+    <div class="controls">
+      <button id="prev">← 上一個</button>
+      <button id="shuffle">隨機打亂</button>
+      <button id="next" class="primary">下一個 →</button>
+    </div>
+  </section>
+
+  <!-- 測驗 -->
+  <section id="view-quiz" class="hidden">
+    <div class="score" id="quiz-score"></div>
+    <div class="bar"><div id="quiz-bar"></div></div>
+    <div class="panel" id="quiz-panel">
+      <span class="pos" id="quiz-pos"></span>
+      <div class="zh" id="quiz-zh"></div>
+      <p class="hint">打出對應的英文（大小寫不拘）</p>
+      <input type="text" id="quiz-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="輸入英文…">
+      <div class="feedback" id="quiz-feedback"></div>
+      <div class="controls">
+        <button id="quiz-check" class="primary">確認（Enter）</button>
+        <button id="quiz-skip">不知道，看答案</button>
+        <button id="quiz-next" class="primary hidden">下一題 →</button>
+      </div>
+    </div>
+    <div class="panel hidden" id="quiz-done">
+      <div class="zh" id="quiz-result"></div>
+      <div id="quiz-wrong" style="text-align:left"></div>
+      <div class="controls">
+        <button id="quiz-retry-wrong" class="primary">只重測錯的</button>
+        <button id="quiz-restart">重新測驗本單元</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 列表 -->
+  <section id="view-list" class="hidden">
+    <input type="text" class="search" id="search" placeholder="搜尋英文或中文…">
+    <table><thead><tr><th>英文</th><th>詞性</th><th>中文</th></tr></thead><tbody id="list-body"></tbody></table>
+  </section>
+</main>
+<script>
+const WORDS = [{"lesson": 7, "en": "processor", "pos": "n.", "zh": "處理器；CPU 的同義詞", "accept": []}, {"lesson": 7, "en": "central processing unit", "pos": "n.", "zh": "中央處理器（簡稱 CPU）", "accept": ["cpu"]}, {"lesson": 7, "en": "arithmetic logic unit", "pos": "n.", "zh": "算術邏輯運算單元（ALU）", "accept": ["alu"]}, {"lesson": 7, "en": "register", "pos": "n.", "zh": "暫存器；CPU 內極小的記憶體", "accept": []}, {"lesson": 7, "en": "RAM (random access memory)", "pos": "n.", "zh": "隨機存取記憶體", "accept": ["ram", "random access memory"]}, {"lesson": 7, "en": "address", "pos": "n.", "zh": "位址；記憶體中每格的編號", "accept": []}, {"lesson": 7, "en": "control unit", "pos": "n.", "zh": "控制單元；指揮 CPU 各部門", "accept": []}, {"lesson": 7, "en": "execute", "pos": "v.", "zh": "執行（程式）", "accept": []}, {"lesson": 7, "en": "instruction", "pos": "n.", "zh": "指令；電腦要做的一個動作", "accept": []}, {"lesson": 7, "en": "fetch", "pos": "v.", "zh": "擷取；從記憶體讀出指令", "accept": []}, {"lesson": 7, "en": "decode", "pos": "v.", "zh": "解碼；解讀指令的意思", "accept": []}, {"lesson": 7, "en": "opcode (operation code)", "pos": "n.", "zh": "操作碼；指令中「要做什麼」的部分", "accept": ["opcode", "operation code"]}, {"lesson": 7, "en": "retrieve", "pos": "v.", "zh": "檢索、取出", "accept": []}, {"lesson": 7, "en": "increment", "pos": "v.", "zh": "加一；遞增", "accept": []}, {"lesson": 7, "en": "clock", "pos": "n.", "zh": "時脈；CPU 的心跳訊號", "accept": []}, {"lesson": 7, "en": "Hertz (Hz)", "pos": "n.", "zh": "赫茲；頻率單位（每秒週期數）", "accept": ["hertz", "hz"]}, {"lesson": 7, "en": "overclocking", "pos": "n.", "zh": "超頻；強行提高時脈速度", "accept": []}, {"lesson": 7, "en": "underclocking", "pos": "n.", "zh": "降頻；降低時脈以省電", "accept": []}, {"lesson": 7, "en": "microarchitecture", "pos": "n.", "zh": "微架構；CPU 內部的高階設計", "accept": []}, {"lesson": 7, "en": "abstraction", "pos": "n.", "zh": "抽象；把複雜細節藏起來", "accept": []}, {"lesson": 7, "en": "tolerance", "pos": "n.", "zh": "容忍度；可承受的範圍", "accept": []}, {"lesson": 8, "en": "programmable", "pos": "adj.", "zh": "可程式化的；可由程式控制的", "accept": []}, {"lesson": 8, "en": "hardware", "pos": "n.", "zh": "硬體（電腦實體裝置）", "accept": []}, {"lesson": 8, "en": "software", "pos": "n.", "zh": "軟體（程式與指令）", "accept": []}, {"lesson": 8, "en": "component", "pos": "n.", "zh": "元件、組件；組成部分", "accept": []}, {"lesson": 8, "en": "memory", "pos": "n.", "zh": "記憶體；存放資料與指令的空間", "accept": []}, {"lesson": 8, "en": "register", "pos": "n.", "zh": "暫存器；CPU 內快速存放資料的位置", "accept": []}, {"lesson": 8, "en": "address", "pos": "n.", "zh": "位址；記憶體中每個儲存位置的編號", "accept": []}, {"lesson": 8, "en": "instruction", "pos": "n.", "zh": "指令；CPU 執行的一道命令", "accept": []}, {"lesson": 8, "en": "opcode", "pos": "n.", "zh": "操作碼（operation code）；指定做哪種運算", "accept": ["operation code"]}, {"lesson": 8, "en": "specify", "pos": "v.", "zh": "指定、指明；明確指出對象", "accept": []}, {"lesson": 8, "en": "load", "pos": "v.", "zh": "載入；把記憶體資料讀進暫存器", "accept": []}, {"lesson": 8, "en": "store / save", "pos": "v.", "zh": "儲存、存入；把結果寫回記憶體或暫存器", "accept": ["store", "save"]}, {"lesson": 8, "en": "execute", "pos": "v.", "zh": "執行；讓 CPU 實際跑一道指令", "accept": []}, {"lesson": 8, "en": "fetch", "pos": "v.", "zh": "擷取、取出；從記憶體讀出下一道指令", "accept": []}, {"lesson": 8, "en": "overwrite", "pos": "v.", "zh": "覆寫；用新值蓋掉原來的值", "accept": []}, {"lesson": 8, "en": "sequence", "pos": "n.", "zh": "序列、先後順序", "accept": []}, {"lesson": 8, "en": "loop", "pos": "n.", "zh": "迴圈；重複執行一段程式", "accept": []}, {"lesson": 8, "en": "infinite loop", "pos": "n.", "zh": "無窮迴圈；永遠跳不出來的迴圈", "accept": []}, {"lesson": 8, "en": "conditional", "pos": "adj.", "zh": "條件的；依條件是否成立而決定動作", "accept": []}, {"lesson": 8, "en": "condition", "pos": "n.", "zh": "條件；判斷成立與否的依據", "accept": []}, {"lesson": 8, "en": "remainder", "pos": "n.", "zh": "餘數；除法除不盡剩下的數", "accept": []}, {"lesson": 8, "en": "arithmetic", "pos": "n./adj.", "zh": "算術（的）；加減乘除等運算", "accept": []}, {"lesson": 8, "en": "immediate value", "pos": "n.", "zh": "立即值；緊跟在指令後面的常數資料", "accept": []}, {"lesson": 8, "en": "abstraction", "pos": "n.", "zh": "抽象（層）；隱藏底層細節、往上搭建的層次", "accept": []}, {"lesson": 8, "en": "as the name implies", "pos": "phr.", "zh": "顧名思義；從名稱就能推知意義", "accept": []}, {"lesson": 8, "en": "on top of that", "pos": "phr.", "zh": "除此之外；再者（用來補充另一項理由）", "accept": []}, {"lesson": 8, "en": "step through", "pos": "phr.", "zh": "逐步執行；一道一道檢視程式流程", "accept": []}, {"lesson": 8, "en": "pave the path to", "pos": "phr.", "zh": "為…鋪路；促成後續發展", "accept": ["pave the path"]}, {"lesson": 8, "en": "bells and whistles", "pos": "phr.", "zh": "額外附加的華麗功能；非必要但吸睛的配備", "accept": []}, {"lesson": 8, "en": "a tad", "pos": "phr.", "zh": "一點點（口語，等同 a little / a bit）", "accept": []}, {"lesson": 8, "en": "it doesn't matter", "pos": "phr.", "zh": "無所謂；沒有差別（強調結果不受影響）", "accept": ["it does not matter"]}, {"lesson": 8, "en": "unsurprisingly", "pos": "adv.", "zh": "不出所料地；順理成章地（評論副詞）", "accept": []}, {"lesson": 9, "en": "algorithm", "pos": "n.", "zh": "演算法；解決問題的一連串明確步驟", "accept": []}, {"lesson": 9, "en": "computation", "pos": "n.", "zh": "計算；運算", "accept": []}, {"lesson": 9, "en": "statement", "pos": "n.", "zh": "陳述；程式中的敘述句", "accept": []}, {"lesson": 9, "en": "function", "pos": "n.", "zh": "函式；功能", "accept": []}, {"lesson": 9, "en": "solution", "pos": "n.", "zh": "解決方案；解答", "accept": []}, {"lesson": 9, "en": "efficient", "pos": "adj.", "zh": "有效率的；高效的", "accept": []}, {"lesson": 9, "en": "array", "pos": "n.", "zh": "陣列；一串依序排列的資料", "accept": []}, {"lesson": 9, "en": "swap", "pos": "v.", "zh": "交換（位置）", "accept": []}, {"lesson": 9, "en": "scan", "pos": "v.", "zh": "掃描；逐一查看", "accept": []}, {"lesson": 9, "en": "nested", "pos": "adj.", "zh": "巢狀的（迴圈層層包圍）", "accept": []}, {"lesson": 9, "en": "complexity", "pos": "n.", "zh": "複雜度；運算成本", "accept": []}, {"lesson": 9, "en": "proportional", "pos": "adj.", "zh": "成比例的", "accept": []}, {"lesson": 9, "en": "logarithmic", "pos": "adj.", "zh": "對數的", "accept": []}, {"lesson": 9, "en": "graph", "pos": "n.", "zh": "圖形；由節點與連線構成的網路", "accept": []}, {"lesson": 9, "en": "node", "pos": "n.", "zh": "節點；圖形中的一個點", "accept": []}, {"lesson": 9, "en": "route", "pos": "n.", "zh": "路線；路徑", "accept": []}, {"lesson": 9, "en": "cost / weight", "pos": "n.", "zh": "成本；權重（連線上的數值）", "accept": ["cost", "weight"]}, {"lesson": 9, "en": "exhaustive", "pos": "adj.", "zh": "窮舉的；逐一嘗試的", "accept": []}, {"lesson": 9, "en": "update", "pos": "v.", "zh": "更新（路徑與成本）", "accept": []}, {"lesson": 9, "en": "innumerable", "pos": "adj.", "zh": "無數的；數不清的", "accept": []}, {"lesson": 9, "en": "Selection Sort", "pos": "n.", "zh": "選擇排序：每一輪找出最小值，放到目前最前面的位置", "accept": []}, {"lesson": 9, "en": "Merge Sort", "pos": "n.", "zh": "合併排序：先把陣列拆分到最小，再兩兩合併成有序陣列", "accept": []}, {"lesson": 9, "en": "Big O notation", "pos": "n.", "zh": "大 O 標記：用來描述演算法隨輸入規模成長速率的記號", "accept": []}, {"lesson": 9, "en": "Dijkstra's algorithm", "pos": "n.", "zh": "戴克斯特拉演算法：求圖形中最低成本路徑的經典演算法", "accept": []}, {"lesson": 9, "en": "Bubble Sort", "pos": "n.", "zh": "泡沫排序：一種經典交換式排序，影片中列為排序名稱範例", "accept": []}, {"lesson": 9, "en": "factorial", "pos": "n.", "zh": "階乘（數學記號 N!）；窮舉法的複雜度之一", "accept": []}, {"lesson": 9, "en": "compute", "pos": "v.", "zh": "計算", "accept": []}, {"lesson": 9, "en": "computational", "pos": "adj.", "zh": "計算的", "accept": []}, {"lesson": 9, "en": "efficiency", "pos": "n.", "zh": "效率", "accept": []}, {"lesson": 9, "en": "efficiently", "pos": "adv.", "zh": "有效地", "accept": []}, {"lesson": 9, "en": "sort", "pos": "v.", "zh": "排序", "accept": []}, {"lesson": 9, "en": "sorting", "pos": "n.", "zh": "排序（動名詞）", "accept": []}, {"lesson": 9, "en": "sorted", "pos": "adj.", "zh": "已排序的", "accept": []}, {"lesson": 9, "en": "connect", "pos": "v.", "zh": "連接", "accept": []}, {"lesson": 9, "en": "connection", "pos": "n.", "zh": "連接；連線", "accept": []}, {"lesson": 9, "en": "connecting", "pos": "adj.", "zh": "連接的", "accept": []}, {"lesson": 9, "en": "solve", "pos": "v.", "zh": "解決", "accept": []}, {"lesson": 9, "en": "proportion", "pos": "n.", "zh": "比例", "accept": []}, {"lesson": 10, "en": "program", "pos": "n.", "zh": "程式；程序", "accept": []}, {"lesson": 10, "en": "operator", "pos": "n.", "zh": "操作員", "accept": []}, {"lesson": 10, "en": "output", "pos": "n.", "zh": "輸出；產出", "accept": []}, {"lesson": 10, "en": "privilege", "pos": "n.", "zh": "特權；權限", "accept": []}, {"lesson": 10, "en": "subsequent", "pos": "adj.", "zh": "隨後的；接續的", "accept": []}, {"lesson": 10, "en": "batch", "pos": "n.", "zh": "一批；批次", "accept": []}, {"lesson": 10, "en": "downtime", "pos": "n.", "zh": "閒置；停機時間", "accept": []}, {"lesson": 10, "en": "peripheral", "pos": "n.", "zh": "周邊裝置", "accept": []}, {"lesson": 10, "en": "abstraction", "pos": "n.", "zh": "抽象化；抽象層", "accept": []}, {"lesson": 10, "en": "multitasking", "pos": "n.", "zh": "多工；並行處理", "accept": []}, {"lesson": 10, "en": "schedule", "pos": "v.", "zh": "排程；安排時機", "accept": []}, {"lesson": 10, "en": "memory", "pos": "n.", "zh": "記憶體", "accept": []}, {"lesson": 10, "en": "allocate", "pos": "v.", "zh": "配置；分配", "accept": []}, {"lesson": 10, "en": "address", "pos": "n.", "zh": "位址", "accept": []}, {"lesson": 10, "en": "virtual memory", "pos": "n.", "zh": "虛擬記憶體", "accept": []}, {"lesson": 10, "en": "isolate", "pos": "v.", "zh": "隔離；區隔", "accept": []}, {"lesson": 10, "en": "malicious", "pos": "adj.", "zh": "惡意的", "accept": []}, {"lesson": 10, "en": "kernel", "pos": "n.", "zh": "（作業系統）核心", "accept": []}, {"lesson": 10, "en": "halt", "pos": "v.", "zh": "停止；暫停", "accept": []}, {"lesson": 10, "en": "manual", "pos": "adj.", "zh": "手動的；人工的", "accept": []}, {"lesson": 10, "en": "widespread", "pos": "adj.", "zh": "廣泛普及的", "accept": []}, {"lesson": 10, "en": "idle", "pos": "adj.", "zh": "閒置的；閒著的", "accept": []}, {"lesson": 10, "en": "grant", "pos": "v.", "zh": "准予；同意（配置）", "accept": []}, {"lesson": 10, "en": "consistent", "pos": "adj.", "zh": "一致的；穩定的", "accept": []}, {"lesson": 10, "en": "invisible", "pos": "adj.", "zh": "看不見的；隱藏的", "accept": []}, {"lesson": 10, "en": "compact", "pos": "adj.", "zh": "精簡的；緊湊的", "accept": []}, {"lesson": 10, "en": "crash", "pos": "v.", "zh": "（系統）當機", "accept": []}, {"lesson": 10, "en": "step in", "pos": "phr.", "zh": "介入；出面擔任中介", "accept": []}, {"lesson": 10, "en": "pop up", "pos": "phr.", "zh": "突然出現；紛紛設立", "accept": []}, {"lesson": 10, "en": "go awry", "pos": "phr.", "zh": "出狀況；出差錯", "accept": []}, {"lesson": 10, "en": "do the heavy lifting", "pos": "phr.", "zh": "承擔最繁重的工作", "accept": []}, {"lesson": 10, "en": "on top of that", "pos": "phr.", "zh": "除此之外；而且", "accept": []}, {"lesson": 10, "en": "instead of", "pos": "phr.", "zh": "代替；而不是（後接名詞或動名詞）", "accept": []}, {"lesson": 10, "en": "end up + V-ing", "pos": "phr.", "zh": "最後演變成……；落得……下場", "accept": ["end up"]}, {"lesson": 10, "en": "worry about", "pos": "phr.", "zh": "擔心；需要費心處理", "accept": []}, {"lesson": 10, "en": "double down on", "pos": "phr.", "zh": "加倍著力於；強化某個構想", "accept": []}, {"lesson": 10, "en": "strike out on one's own", "pos": "phr.", "zh": "獨立自行闖蕩；自立門戶", "accept": []}, {"lesson": 11, "en": "projection", "pos": "n.", "zh": "投影；投射", "accept": []}, {"lesson": 11, "en": "orthographic", "pos": "adj.", "zh": "正交的；正投影的", "accept": []}, {"lesson": 11, "en": "perspective", "pos": "n./adj.", "zh": "透視；透視的", "accept": []}, {"lesson": 11, "en": "coordinate", "pos": "n.", "zh": "座標", "accept": []}, {"lesson": 11, "en": "manipulate", "pos": "v.", "zh": "操作；操縱", "accept": []}, {"lesson": 11, "en": "convert", "pos": "v.", "zh": "轉換；轉化", "accept": []}, {"lesson": 11, "en": "converge", "pos": "v.", "zh": "收斂；匯聚", "accept": []}, {"lesson": 11, "en": "polygon", "pos": "n.", "zh": "多邊形", "accept": []}, {"lesson": 11, "en": "mesh", "pos": "n.", "zh": "網格；網目", "accept": []}, {"lesson": 11, "en": "fidelity", "pos": "n.", "zh": "逼真度；保真度", "accept": []}, {"lesson": 11, "en": "dense", "pos": "adj.", "zh": "密集的；濃密的", "accept": []}, {"lesson": 11, "en": "simplify", "pos": "v.", "zh": "簡化", "accept": []}, {"lesson": 11, "en": "polygon count", "pos": "n.", "zh": "多邊形數量", "accept": []}, {"lesson": 11, "en": "framerate", "pos": "n.", "zh": "幀率；畫面更新率", "accept": ["frame rate"]}, {"lesson": 11, "en": "perceive", "pos": "v.", "zh": "察覺；感知", "accept": []}, {"lesson": 11, "en": "wireframe rendering", "pos": "n.", "zh": "線框渲染", "accept": []}, {"lesson": 11, "en": "scanline rendering", "pos": "n.", "zh": "掃描線渲染", "accept": []}, {"lesson": 11, "en": "fillrate", "pos": "n.", "zh": "填充率", "accept": ["fill rate"]}, {"lesson": 11, "en": "jaggies", "pos": "n.", "zh": "鋸齒狀粗糙邊緣", "accept": []}, {"lesson": 11, "en": "antialiasing", "pos": "n.", "zh": "抗鋸齒", "accept": ["anti aliasing", "anti-aliasing"]}, {"lesson": 11, "en": "occlusion", "pos": "n.", "zh": "遮擋；遮蔽", "accept": []}, {"lesson": 11, "en": "Painter's algorithm", "pos": "n.", "zh": "畫家演算法", "accept": []}, {"lesson": 11, "en": "Z-buffering", "pos": "n.", "zh": "深度緩衝；Z 緩衝", "accept": ["z buffering"]}, {"lesson": 11, "en": "Z-fighting", "pos": "n.", "zh": "Z 軸深度衝突；閃爍", "accept": ["z fighting"]}, {"lesson": 11, "en": "back-face culling", "pos": "n.", "zh": "背面剔除", "accept": ["back face culling"]}, {"lesson": 11, "en": "shading", "pos": "n.", "zh": "著色；明暗處理", "accept": []}, {"lesson": 11, "en": "surface normal", "pos": "n.", "zh": "表面法向量", "accept": []}, {"lesson": 11, "en": "illuminate", "pos": "v.", "zh": "照亮；照明", "accept": []}, {"lesson": 11, "en": "reflect", "pos": "v.", "zh": "反射", "accept": []}, {"lesson": 11, "en": "perpendicular", "pos": "adj.", "zh": "垂直的；正交的", "accept": []}, {"lesson": 11, "en": "flat shading", "pos": "n.", "zh": "平面著色", "accept": []}, {"lesson": 11, "en": "texture mapping", "pos": "n.", "zh": "紋理貼圖；貼圖對應", "accept": []}, {"lesson": 11, "en": "GPU", "pos": "n.", "zh": "圖形處理器", "accept": ["graphics processing unit"]}, {"lesson": 11, "en": "parallelization", "pos": "n.", "zh": "平行化；並行處理", "accept": []}];
+const $ = id => document.getElementById(id);
+let lesson = 0; // 0 = 全部
+let mode = "cards";
+const pool = () => lesson === 0 ? WORDS.slice() : WORDS.filter(w => w.lesson === lesson);
+const shuffleArr = a => { for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+const norm = s => s.toLowerCase().replace(/[’']/g,"").replace(/[-_]/g," ").replace(/[^a-z0-9+ ]/g," ").replace(/\s+/g," ").trim();
+const accepted = w => [w.en, ...(w.accept||[])].map(norm);
+
+$("total").textContent = WORDS.length;
+const lessonBtns = [[0,"全部"],[7,"第 7 課"],[8,"第 8 課"],[9,"第 9 課"],[10,"第 10 課"],[11,"第 11 課"]];
+for (const [v,label] of lessonBtns){
+  const b=document.createElement("button");
+  const n = v===0 ? WORDS.length : WORDS.filter(w=>w.lesson===v).length;
+  b.textContent = `${label}（${n}）`;
+  if (v===0) b.classList.add("active");
+  b.onclick=()=>{ lesson=v; [...$("lessons").children].forEach(x=>x.classList.remove("active")); b.classList.add("active"); resetAll(); };
+  $("lessons").appendChild(b);
+}
+$("modes").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  mode=b.dataset.mode;
+  [...$("modes").children].forEach(x=>x.classList.toggle("active",x===b));
+  for (const m of ["cards","quiz","list"]) $("view-"+m).classList.toggle("hidden",m!==mode);
+  if (mode==="quiz") startQuiz();
+  if (mode==="list") renderList();
+});
+
+/* ---- 單字卡 ---- */
+let deck=[], idx=0, flipped=false;
+function resetCards(){ deck=pool(); idx=0; flipped=false; renderCard(); }
+function renderCard(){
+  const w=deck[idx]; if(!w) return;
+  $("card-progress").textContent=`第 ${idx+1} / ${deck.length} 張`+(lesson?` · 第 ${lesson} 課`:" · 全部");
+  $("card-bar").style.width=((idx+1)/deck.length*100)+"%";
+  $("card-pos").textContent=w.pos;
+  $("card-en").textContent=w.en;
+  $("card-zh").textContent=w.zh;
+  $("card-zh").classList.toggle("hidden",!flipped);
+  $("card-hint").textContent=flipped?"":"點卡片看中文";
+}
+$("flashcard").onclick=()=>{ flipped=!flipped; renderCard(); };
+$("next").onclick=()=>{ idx=(idx+1)%deck.length; flipped=false; renderCard(); };
+$("prev").onclick=()=>{ idx=(idx-1+deck.length)%deck.length; flipped=false; renderCard(); };
+$("shuffle").onclick=()=>{ shuffleArr(deck); idx=0; flipped=false; renderCard(); };
+
+/* ---- 測驗 ---- */
+let quiz=[], qIdx=0, qRight=0, qWrong=[], qAnswered=false;
+function startQuiz(list){
+  quiz=shuffleArr((list||pool()).slice()); qIdx=0; qRight=0; qWrong=[];
+  $("quiz-done").classList.add("hidden"); $("quiz-panel").classList.remove("hidden");
+  renderQuiz();
+}
+function renderQuiz(){
+  const w=quiz[qIdx]; qAnswered=false;
+  $("quiz-score").textContent=`第 ${qIdx+1} / ${quiz.length} 題 · 答對 ${qRight} 題`+(lesson?` · 第 ${lesson} 課`:" · 全部");
+  $("quiz-bar").style.width=(qIdx/quiz.length*100)+"%";
+  $("quiz-pos").textContent=w.pos;
+  $("quiz-zh").textContent=w.zh;
+  $("quiz-input").value=""; $("quiz-input").disabled=false;
+  $("quiz-feedback").textContent=""; $("quiz-feedback").className="feedback";
+  $("quiz-check").classList.remove("hidden"); $("quiz-skip").classList.remove("hidden");
+  $("quiz-next").classList.add("hidden");
+  $("quiz-input").focus();
+}
+function answerQuiz(skipped){
+  if (qAnswered) return;
+  const w=quiz[qIdx];
+  const ok=!skipped && accepted(w).includes(norm($("quiz-input").value));
+  qAnswered=true; $("quiz-input").disabled=true;
+  if (ok){ qRight++; $("quiz-feedback").textContent="✓ 答對了！"+w.en; $("quiz-feedback").classList.add("good"); }
+  else { qWrong.push(w); $("quiz-feedback").textContent=(skipped?"答案是：":"✗ 正確答案：")+w.en; $("quiz-feedback").classList.add("bad"); }
+  $("quiz-check").classList.add("hidden"); $("quiz-skip").classList.add("hidden");
+  $("quiz-next").classList.remove("hidden"); $("quiz-next").focus();
+}
+function nextQuiz(){
+  qIdx++;
+  if (qIdx>=quiz.length){
+    $("quiz-panel").classList.add("hidden"); $("quiz-done").classList.remove("hidden");
+    $("quiz-bar").style.width="100%";
+    $("quiz-score").textContent="測驗完成";
+    $("quiz-result").textContent=`答對 ${qRight} / ${quiz.length} 題（${Math.round(qRight/quiz.length*100)} 分）`;
+    $("quiz-wrong").innerHTML=qWrong.length
+      ? "<p class='hint'>答錯的單字：</p><table><thead><tr><th>英文</th><th>詞性</th><th>中文</th></tr></thead><tbody>"+
+        qWrong.map(w=>`<tr><td><b>${w.en}</b></td><td>${w.pos}</td><td>${w.zh}</td></tr>`).join("")+"</tbody></table>"
+      : "<p class='hint' style='text-align:center'>全部答對，太厲害了！</p>";
+    $("quiz-retry-wrong").disabled=qWrong.length===0;
+  } else renderQuiz();
+}
+$("quiz-check").onclick=()=>answerQuiz(false);
+$("quiz-skip").onclick=()=>answerQuiz(true);
+$("quiz-next").onclick=nextQuiz;
+$("quiz-input").addEventListener("keydown",e=>{ if(e.key==="Enter") answerQuiz(false); });
+$("quiz-restart").onclick=()=>startQuiz();
+$("quiz-retry-wrong").onclick=()=>startQuiz(qWrong);
+
+/* ---- 列表 ---- */
+function renderList(){
+  const q=$("search").value.trim().toLowerCase();
+  const rows=pool().filter(w=>!q||w.en.toLowerCase().includes(q)||w.zh.includes(q));
+  $("list-body").innerHTML=rows.map(w=>`<tr><td><b>${w.en}</b></td><td>${w.pos}</td><td>${w.zh}</td></tr>`).join("")
+    || `<tr><td colspan="3" style="color:var(--muted)">找不到符合的單字</td></tr>`;
+}
+$("search").addEventListener("input",renderList);
+
+function resetAll(){ resetCards(); if(mode==="quiz") startQuiz(); if(mode==="list") renderList(); }
+resetCards();
+</script>
+</body>
+</html>
