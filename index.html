@@ -107,8 +107,20 @@ const $ = id => document.getElementById(id);
 let selected = null; // null = 「全部」模式（獨立選項）；Set = 自選單元（可複選）
 let mode = "cards";
 const dedupeKey = w => w.en.toLowerCase().replace(/\(.*?\)/g,"").replace(/\s+/g," ").trim();
-const dedupe = list => { const seen=new Set(); return list.filter(w=>{ const k=dedupeKey(w); if(seen.has(k)) return false; seen.add(k); return true; }); };
-const ALL_WORDS = dedupe(WORDS); // 「全部」：跨單元重複的單字只出現一次（保留第一次出現的釋義）
+const dedupe = list => {
+  // 跨單元重複的單字只出現一次，但釋義完整合併：不同意思、詞性用「；」隔開
+  const byKey = new Map();
+  for (const w of list){
+    const k = dedupeKey(w);
+    if (!byKey.has(k)){ byKey.set(k, {...w, accept:[...(w.accept||[])]}); continue; }
+    const m = byKey.get(k);
+    if (!m.pos.split("；").includes(w.pos)) m.pos += "；" + w.pos;
+    if (!m.zh.split("；").includes(w.zh)) m.zh += "；" + w.zh;
+    for (const a of [w.en, ...(w.accept||[])]) if (!m.accept.includes(a)) m.accept.push(a);
+  }
+  return [...byKey.values()];
+};
+const ALL_WORDS = dedupe(WORDS); // 「全部」：跨單元重複的單字只出現一次，釋義完整合併
 const pool = () => {
   if (selected === null) return ALL_WORDS.slice();
   const list = WORDS.filter(w => selected.has(w.lesson));
