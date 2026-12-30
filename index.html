@@ -43,7 +43,7 @@
 <body>
 <main>
   <h1>單字卡複習</h1>
-  <p class="sub">第 7–11 課 · 共 <span id="total"></span> 個單字（來源：7-11.docx）</p>
+  <p class="sub">第 7–11 課 · 共 <span id="total"></span> 個單字（跨單元重複只算一次，來源：7-11.docx）</p>
 
   <div class="row" id="lessons"></div>
   <div class="row" id="modes">
@@ -106,13 +106,20 @@ const WORDS = [{"lesson": 7, "en": "processor", "pos": "n.", "zh": "處理器；
 const $ = id => document.getElementById(id);
 let selected = null; // null = 「全部」模式（獨立選項）；Set = 自選單元（可複選）
 let mode = "cards";
-const pool = () => selected === null ? WORDS.slice() : WORDS.filter(w => selected.has(w.lesson));
+const dedupeKey = w => w.en.toLowerCase().replace(/\(.*?\)/g,"").replace(/\s+/g," ").trim();
+const dedupe = list => { const seen=new Set(); return list.filter(w=>{ const k=dedupeKey(w); if(seen.has(k)) return false; seen.add(k); return true; }); };
+const ALL_WORDS = dedupe(WORDS); // 「全部」：跨單元重複的單字只出現一次（保留第一次出現的釋義）
+const pool = () => {
+  if (selected === null) return ALL_WORDS.slice();
+  const list = WORDS.filter(w => selected.has(w.lesson));
+  return selected.size > 1 ? dedupe(list) : list;
+};
 const lessonLabel = () => selected === null ? "全部單元" : "第 " + [...selected].sort((a,b)=>a-b).join("、") + " 課";
 const shuffleArr = a => { for (let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
 const norm = s => s.toLowerCase().replace(/[’']/g,"").replace(/[-_]/g," ").replace(/[^a-z0-9+ ]/g," ").replace(/\s+/g," ").trim();
 const accepted = w => [w.en, ...(w.accept||[])].map(norm);
 
-$("total").textContent = WORDS.length;
+$("total").textContent = ALL_WORDS.length;
 const lessonBtns = [[0,"全部"],[7,"第 7 課"],[8,"第 8 課"],[9,"第 9 課"],[10,"第 10 課"],[11,"第 11 課"]];
 const btnByLesson = {};
 function paintLessonBtns(){
@@ -123,7 +130,7 @@ function paintLessonBtns(){
 }
 for (const [v,label] of lessonBtns){
   const b=document.createElement("button");
-  const n = v===0 ? WORDS.length : WORDS.filter(w=>w.lesson===v).length;
+  const n = v===0 ? ALL_WORDS.length : WORDS.filter(w=>w.lesson===v).length;
   b.textContent = `${label}（${n}）`;
   b.title = v===0 ? "複習全部單元" : "點一下只複習這一課，再點其他課可複選";
   btnByLesson[v]=b;
