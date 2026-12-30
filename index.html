@@ -147,7 +147,8 @@
         <div class="score-big" id="exam-score"></div>
         <div class="hint" id="exam-score-detail"></div>
         <div class="controls">
-          <button id="exam-again" class="primary">再考一次</button>
+          <button id="exam-retake-wrong" class="primary hidden">只重考錯題</button>
+          <button id="exam-again">再考一次</button>
         </div>
       </div>
       <div class="exam-label">錯題</div>
@@ -328,6 +329,7 @@ $("search").addEventListener("input",renderList);
 let examSelected = null; // null = 全部範圍
 let examCount = 20; // 0 = 全部題目
 let examQs = [], examIdx = 0, examAnswers = [], examScopeLabel = "";
+let lastWrongWords = [], lastExamScope = "";
 const EXAM_HISTORY_KEY = "vocab-exam-history-v1";
 const examPool = () => examSelected === null ? ALL_WORDS.slice()
   : (examSelected.size > 1 ? dedupe(WORDS.filter(w=>examSelected.has(w.lesson)))
@@ -372,12 +374,17 @@ function examShow(which){
   for (const id of ["exam-setup","exam-taking","exam-result"])
     $(id).classList.toggle("hidden", id!==which);
 }
-function startExam(){
-  const poolAll = shuffleArr(examPool().slice());
-  examQs = (examCount===0 || examCount>=poolAll.length) ? poolAll : poolAll.slice(0,examCount);
-  examIdx = 0; examAnswers = new Array(examQs.length).fill(""); examScopeLabel = examLabel();
+function startExamWith(words, label){
+  examQs = shuffleArr(words.slice());
+  examIdx = 0; examAnswers = new Array(examQs.length).fill(""); examScopeLabel = label;
   examShow("exam-taking");
   renderExamQ();
+  $("view-exam").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function startExam(){
+  const poolAll = examPool();
+  const words = (examCount===0 || examCount>=poolAll.length) ? poolAll : shuffleArr(poolAll.slice()).slice(0,examCount);
+  startExamWith(words, examLabel());
 }
 function renderExamQ(){
   const w = examQs[examIdx];
@@ -413,6 +420,8 @@ function finishExam(){
   const correct = rows.filter(r=>r.ok).length;
   const score = correct*per;
   const wrong = rows.filter(r=>!r.ok);
+  lastWrongWords = wrong.map(r=>r.w);
+  lastExamScope = examScopeLabel;
   // 紀錄這次小考的錯題
   try{
     const hist = JSON.parse(localStorage.getItem(EXAM_HISTORY_KEY)||"[]");
@@ -424,6 +433,8 @@ function finishExam(){
     localStorage.setItem(EXAM_HISTORY_KEY, JSON.stringify(hist.slice(0,50)));
   }catch(e){}
   examShow("exam-result");
+  $("exam-retake-wrong").classList.toggle("hidden", wrong.length===0);
+  $("exam-retake-wrong").textContent = `只重考錯題（${wrong.length} 題）`;
   $("exam-result-meta").textContent = `小考結果 · 範圍：${examScopeLabel} · 共 ${total} 題`;
   $("exam-score").textContent = fmtScore(score) + " 分";
   $("exam-score-detail").textContent =
@@ -443,21 +454,36 @@ function finishExam(){
 function renderExamHistory(){
   let hist=[];
   try{ hist=JSON.parse(localStorage.getItem(EXAM_HISTORY_KEY)||"[]"); }catch(e){}
-  $("exam-history").innerHTML = hist.length ? hist.map(h=>{
+  $("exam-history").innerHTML = hist.length ? hist.map((h,hi)=>{
     const d=new Date(h.date);
     const when=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
     const wrongText = h.wrong.length
       ? "錯題：" + h.wrong.map(w=>`${w.en}（${w.pos} ${w.zh}；你寫：${w.your||"未作答"}）`).join("、")
       : "全部答對，沒有錯題";
-    return `<div class="history-item"><div class="meta">${when} · 範圍：${h.scope} · ${h.total} 題 · 答對 ${h.correct} 題 · <b>${fmtScore(h.score)} 分</b></div><div>${wrongText}</div></div>`;
+    const retakeBtn = h.wrong.length
+      ? `<div class="controls" style="justify-content:flex-start;margin-top:10px"><button class="history-retake" data-idx="${hi}">重考這次錯題（${h.wrong.length} 題）</button></div>` : "";
+    return `<div class="history-item"><div class="meta">${when} · 範圍：${h.scope} · ${h.total} 題 · 答對 ${h.correct} 題 · <b>${fmtScore(h.score)} 分</b></div><div>${wrongText}</div>${retakeBtn}</div>`;
   }).join("") : `<p class="hint">還沒有小考紀錄，考完一次後錯題會記錄在這裡。</p>`;
   $("exam-history-clear").style.display = hist.length ? "" : "none";
+  document.querySelectorAll(".history-retake").forEach(btn=>{
+    btn.onclick=()=>{
+      const h=hist[Number(btn.dataset.idx)];
+      const words=h.wrong.map(w=>
+        ALL_WORDS.find(x=>x.en===w.en) || WORDS.find(x=>x.en===w.en) ||
+        {en:w.en,pos:w.pos,zh:w.zh,lesson:0,accept:[]});
+      startExamWith(words, `錯題重考（原範圍：${h.scope}）`);
+    };
+  });
 }
 $("exam-start").onclick=startExam;
 $("exam-next").onclick=examNext;
 $("exam-prev").onclick=examPrev;
 $("exam-input").addEventListener("keydown",e=>{ if(e.key==="Enter") examNext(); });
 $("exam-again").onclick=()=>{ examShow("exam-setup"); paintExamSetup(); };
+$("exam-retake-wrong").onclick=()=>{
+  if (lastWrongWords.length)
+    startExamWith(lastWrongWords, `錯題重考（原範圍：${lastExamScope}）`);
+};
 $("exam-history-clear").onclick=()=>{
   try{ localStorage.removeItem(EXAM_HISTORY_KEY); }catch(e){}
   renderExamHistory();
