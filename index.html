@@ -276,7 +276,7 @@ function searchWord(){
   if (!hits.length) hits = ALL_WORDS.filter(w =>
     norm(w.en).includes(q) || (w.accept||[]).some(a=>norm(a).includes(q)) || w.zh.includes(raw));
   if (!hits.length){
-    result.innerHTML = `<span class="miss">歪歪這裡沒有你要的單字</span>`;
+    result.innerHTML = `<span class="miss">歪歪～( ̀⌄ ́)這裡沒有您要的單字:(</span>`;
     return;
   }
   if (hits.length === 1){ jumpToWord(hits[0]); return; }
