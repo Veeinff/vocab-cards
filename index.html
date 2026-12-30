@@ -60,7 +60,6 @@
   <div class="row" id="modes">
     <button data-mode="cards" class="active">單字卡</button>
     <button data-mode="quiz">單元練習</button>
-    <button data-mode="exam">小考</button>
     <button data-mode="list">單字列表</button>
   </div>
 
@@ -107,8 +106,14 @@
     </div>
   </section>
 
+  <!-- 列表 -->
+  <section id="view-list" class="hidden">
+    <input type="text" class="search" id="search" placeholder="搜尋英文或中文…">
+    <table><thead><tr><th>英文</th><th>詞性</th><th>中文</th></tr></thead><tbody id="list-body"></tbody></table>
+  </section>
   <!-- 小考 -->
-  <section id="view-exam" class="hidden">
+  <section id="view-exam" style="margin-top:36px">
+    <h2 style="font-size:20px;margin:0 0 14px">小考</h2>
     <div class="panel" id="exam-setup" style="text-align:left">
       <div class="exam-label">小考範圍（可複選）</div>
       <div class="row" id="exam-lessons" style="margin-bottom:6px"></div>
@@ -158,11 +163,6 @@
     </div>
   </section>
 
-  <!-- 列表 -->
-  <section id="view-list" class="hidden">
-    <input type="text" class="search" id="search" placeholder="搜尋英文或中文…">
-    <table><thead><tr><th>英文</th><th>詞性</th><th>中文</th></tr></thead><tbody id="list-body"></tbody></table>
-  </section>
   <!-- 查詢單字（最底下，獨立卡片） -->
   <section id="search-section" style="margin-top:36px">
     <h2 style="font-size:18px;margin:0 0 12px">查詢單字</h2>
@@ -242,9 +242,8 @@ $("modes").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b) return;
   mode=b.dataset.mode;
   [...$("modes").children].forEach(x=>x.classList.toggle("active",x===b));
-  for (const m of ["cards","quiz","exam","list"]) $("view-"+m).classList.toggle("hidden",m!==mode);
+  for (const m of ["cards","quiz","list"]) $("view-"+m).classList.toggle("hidden",m!==mode);
   if (mode==="quiz") startQuiz();
-  if (mode==="exam") renderExamHistory();
   if (mode==="list") renderList();
 });
 
