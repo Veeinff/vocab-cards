@@ -50,12 +50,6 @@
   <h1>單字卡複習</h1>
   <p class="sub">第 7–11 課 · 共 <span id="total"></span> 個單字（跨單元重複只算一次，來源：7-11.docx）</p>
 
-  <div class="search-row">
-    <input type="text" id="word-search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="查詢單字，輸入英文…">
-    <button id="word-search-btn" class="primary">查詢</button>
-  </div>
-  <div class="search-result" id="search-result"></div>
-
   <div class="row" id="lessons"></div>
   <div class="row" id="modes">
     <button data-mode="cards" class="active">單字卡</button>
@@ -110,6 +104,22 @@
   <section id="view-list" class="hidden">
     <input type="text" class="search" id="search" placeholder="搜尋英文或中文…">
     <table><thead><tr><th>英文</th><th>詞性</th><th>中文</th></tr></thead><tbody id="list-body"></tbody></table>
+  </section>
+  <!-- 查詢單字（最底下，獨立卡片） -->
+  <section id="search-section" style="margin-top:36px">
+    <h2 style="font-size:18px;margin:0 0 12px">查詢單字</h2>
+    <div class="search-row">
+      <input type="text" id="word-search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="查詢單字，輸入英文…">
+      <button id="word-search-btn" class="primary">查詢</button>
+    </div>
+    <div class="panel hidden" id="search-card" style="margin-top:14px">
+      <span class="pos hidden" id="search-pos"></span>
+      <div class="en" id="search-en"></div>
+      <div class="zh" id="search-zh"></div>
+      <div class="hint" id="search-lessons"></div>
+      <div class="search-result" id="search-candidates" style="margin:10px 0 0"></div>
+      <div class="controls"><button id="search-close">關閉</button></div>
+    </div>
   </section>
 </main>
 <script>
@@ -256,40 +266,57 @@ function renderList(){
 }
 $("search").addEventListener("input",renderList);
 
-/* ---- 查詢單字 ---- */
-function jumpToWord(w){
-  selected = null; paintLessonBtns();
-  mode = "cards";
-  [...$("modes").children].forEach(x=>x.classList.toggle("active",x.dataset.mode==="cards"));
-  for (const m of ["cards","quiz","list"]) $("view-"+m).classList.toggle("hidden",m!=="cards");
-  resetCards();
-  idx = ALL_WORDS.indexOf(w); flipped = true; renderCard();
-  $("search-result").textContent = `找到：${w.en}（${w.pos}）`;
-  $("flashcard").scrollIntoView({behavior:"smooth",block:"center"});
+/* ---- 查詢單字（獨立卡片，不影響複習進度） ---- */
+function showSearchCard(){
+  $("search-card").classList.remove("hidden");
+  $("search-card").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function showFoundWord(w){
+  $("search-pos").textContent=w.pos;
+  $("search-pos").classList.remove("hidden");
+  $("search-en").textContent=w.en;
+  $("search-en").style.fontSize="";
+  $("search-zh").textContent=w.zh;
+  const lessons=[...new Set(WORDS.filter(x=>dedupeKey(x)===dedupeKey(w)).map(x=>x.lesson))];
+  $("search-lessons").textContent="出自第 "+lessons.join("、")+" 課";
+  $("search-candidates").innerHTML="";
+  showSearchCard();
 }
 function searchWord(){
   const raw = $("word-search").value.trim();
-  const result = $("search-result");
-  if (!raw){ result.textContent=""; return; }
+  if (!raw){ $("search-card").classList.add("hidden"); return; }
   const q = norm(raw);
   let hits = ALL_WORDS.filter(w => accepted(w).includes(q));
   if (!hits.length) hits = ALL_WORDS.filter(w =>
     norm(w.en).includes(q) || (w.accept||[]).some(a=>norm(a).includes(q)) || w.zh.includes(raw));
   if (!hits.length){
-    result.innerHTML = `<span class="miss">歪歪～( ̀⌄ ́)這裡沒有您要的單字:(</span>`;
+    $("search-pos").classList.add("hidden");
+    $("search-en").textContent="歪歪～( ̀⌄ ́)這裡沒有您要的單字:(";
+    $("search-en").style.fontSize="24px";
+    $("search-zh").textContent="";
+    $("search-lessons").textContent="";
+    $("search-candidates").innerHTML="";
+    showSearchCard();
     return;
   }
-  if (hits.length === 1){ jumpToWord(hits[0]); return; }
-  result.textContent = `找到 ${hits.length} 個相近的單字，點一個查看：`;
+  if (hits.length === 1){ showFoundWord(hits[0]); return; }
+  $("search-pos").classList.add("hidden");
+  $("search-en").textContent=`找到 ${hits.length} 個相近的單字`;
+  $("search-en").style.fontSize="24px";
+  $("search-zh").textContent="點一個查看它的單字卡：";
+  $("search-lessons").textContent="";
+  const box=$("search-candidates"); box.innerHTML="";
   for (const w of hits.slice(0,12)){
     const b=document.createElement("button");
     b.textContent=`${w.en}（${w.pos}）`;
-    b.onclick=()=>jumpToWord(w);
-    result.appendChild(b);
+    b.onclick=()=>showFoundWord(w);
+    box.appendChild(b);
   }
+  showSearchCard();
 }
 $("word-search-btn").onclick=searchWord;
 $("word-search").addEventListener("keydown",e=>{ if(e.key==="Enter") searchWord(); });
+$("search-close").onclick=()=>{ $("search-card").classList.add("hidden"); $("word-search").value=""; };
 
 function resetAll(){ resetCards(); if(mode==="quiz") startQuiz(); if(mode==="list") renderList(); }
 resetCards();
