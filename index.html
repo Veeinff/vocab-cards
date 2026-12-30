@@ -115,7 +115,7 @@
       <div class="hint" id="exam-scope-count"></div>
       <div class="exam-label">題數</div>
       <div class="row" id="exam-counts" style="margin-bottom:6px"></div>
-      <p class="hint">小考進行中不會顯示對錯，也不能回上一題；交卷後才看得到分數、你的答案、標準答案與錯題。滿分 100 分，依題數平均分配。</p>
+      <p class="hint">小考進行中不會顯示對錯，交卷前可以回上一題修改答案；交卷後才看得到分數、你的答案、標準答案與錯題。滿分 100 分，依題數平均分配。</p>
       <div class="controls" style="justify-content:flex-start">
         <button id="exam-start" class="primary">開始小考</button>
       </div>
@@ -130,6 +130,7 @@
         <p class="hint">打出對應的英文（大小寫不拘）</p>
         <input type="text" id="exam-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="輸入英文…">
         <div class="controls">
+          <button id="exam-prev">← 上一題</button>
           <button id="exam-next" class="primary">下一題 →</button>
         </div>
       </div>
@@ -375,7 +376,7 @@ function examShow(which){
 function startExam(){
   const poolAll = shuffleArr(examPool().slice());
   examQs = (examCount===0 || examCount>=poolAll.length) ? poolAll : poolAll.slice(0,examCount);
-  examIdx = 0; examAnswers = []; examScopeLabel = examLabel();
+  examIdx = 0; examAnswers = new Array(examQs.length).fill(""); examScopeLabel = examLabel();
   examShow("exam-taking");
   renderExamQ();
 }
@@ -385,15 +386,22 @@ function renderExamQ(){
   $("exam-bar").style.width = (examIdx/examQs.length*100)+"%";
   $("exam-pos").textContent = w.pos;
   $("exam-zh").textContent = w.zh;
-  $("exam-input").value = "";
+  $("exam-input").value = examAnswers[examIdx] || "";
+  $("exam-prev").disabled = examIdx===0;
   $("exam-next").textContent = examIdx===examQs.length-1 ? "交卷" : "下一題 →";
   $("exam-input").focus();
 }
 function examNext(){
-  examAnswers.push($("exam-input").value.trim());
+  examAnswers[examIdx] = $("exam-input").value.trim();
   examIdx++;
   if (examIdx >= examQs.length) finishExam();
   else renderExamQ();
+}
+function examPrev(){
+  if (examIdx===0) return;
+  examAnswers[examIdx] = $("exam-input").value.trim();
+  examIdx--;
+  renderExamQ();
 }
 const fmtScore = x => (Math.round(x*10)/10).toString().replace(/\.0$/,"");
 function finishExam(){
@@ -448,6 +456,7 @@ function renderExamHistory(){
 }
 $("exam-start").onclick=startExam;
 $("exam-next").onclick=examNext;
+$("exam-prev").onclick=examPrev;
 $("exam-input").addEventListener("keydown",e=>{ if(e.key==="Enter") examNext(); });
 $("exam-again").onclick=()=>{ examShow("exam-setup"); paintExamSetup(); };
 $("exam-history-clear").onclick=()=>{
