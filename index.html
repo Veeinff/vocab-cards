@@ -37,6 +37,11 @@
   tr:last-child td{border-bottom:none}
   .search{width:100%;max-width:none;text-align:left;margin-bottom:14px;font-size:16px}
   .hidden{display:none}
+  .search-row{display:flex;gap:8px;margin-bottom:8px}
+  .search-row input{flex:1;max-width:none;text-align:left;font-size:16px}
+  .search-result{font-size:15px;color:var(--muted);margin-bottom:14px;min-height:22px}
+  .search-result .miss{color:var(--bad)}
+  .search-result button{margin:4px 6px 0 0;padding:5px 12px;font-size:14px}
   @media(max-width:520px){.en{font-size:29px}.zh{font-size:21px}.panel{padding:22px 16px}}
 </style>
 </head>
@@ -44,6 +49,12 @@
 <main>
   <h1>單字卡複習</h1>
   <p class="sub">第 7–11 課 · 共 <span id="total"></span> 個單字（跨單元重複只算一次，來源：7-11.docx）</p>
+
+  <div class="search-row">
+    <input type="text" id="word-search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="查詢單字，輸入英文…">
+    <button id="word-search-btn" class="primary">查詢</button>
+  </div>
+  <div class="search-result" id="search-result"></div>
 
   <div class="row" id="lessons"></div>
   <div class="row" id="modes">
@@ -244,6 +255,41 @@ function renderList(){
     || `<tr><td colspan="3" style="color:var(--muted)">找不到符合的單字</td></tr>`;
 }
 $("search").addEventListener("input",renderList);
+
+/* ---- 查詢單字 ---- */
+function jumpToWord(w){
+  selected = null; paintLessonBtns();
+  mode = "cards";
+  [...$("modes").children].forEach(x=>x.classList.toggle("active",x.dataset.mode==="cards"));
+  for (const m of ["cards","quiz","list"]) $("view-"+m).classList.toggle("hidden",m!=="cards");
+  resetCards();
+  idx = ALL_WORDS.indexOf(w); flipped = true; renderCard();
+  $("search-result").textContent = `找到：${w.en}（${w.pos}）`;
+  $("flashcard").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function searchWord(){
+  const raw = $("word-search").value.trim();
+  const result = $("search-result");
+  if (!raw){ result.textContent=""; return; }
+  const q = norm(raw);
+  let hits = ALL_WORDS.filter(w => accepted(w).includes(q));
+  if (!hits.length) hits = ALL_WORDS.filter(w =>
+    norm(w.en).includes(q) || (w.accept||[]).some(a=>norm(a).includes(q)) || w.zh.includes(raw));
+  if (!hits.length){
+    result.innerHTML = `<span class="miss">歪歪這裡沒有你要的單字</span>`;
+    return;
+  }
+  if (hits.length === 1){ jumpToWord(hits[0]); return; }
+  result.textContent = `找到 ${hits.length} 個相近的單字，點一個查看：`;
+  for (const w of hits.slice(0,12)){
+    const b=document.createElement("button");
+    b.textContent=`${w.en}（${w.pos}）`;
+    b.onclick=()=>jumpToWord(w);
+    result.appendChild(b);
+  }
+}
+$("word-search-btn").onclick=searchWord;
+$("word-search").addEventListener("keydown",e=>{ if(e.key==="Enter") searchWord(); });
 
 function resetAll(){ resetCards(); if(mode==="quiz") startQuiz(); if(mode==="list") renderList(); }
 resetCards();
